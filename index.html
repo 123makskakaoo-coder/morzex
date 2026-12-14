@@ -4992,12 +4992,16 @@ let pid=ld('sl_pid',null);if(!pid){pid=uid();sv('sl_pid',pid)}
 let kcOpen=false;
 const okAv=a=>typeof a==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a)?a:'';
 function myProf(){const h=D.h||[],r=D.m.length?D.m[D.m.length-1].r:0;return{n:D.nick||'Игрок',a:okAv(D.ava),lv:1+Math.floor((h.length+h.filter(x=>x.res==='w').length*2+(D.arch||[]).reduce((a,x)=>a+x.n+x.w*2,0))/5),rk:r,fl:fqLv(FQ.elo)[0]}}
+/* Новые медали: сначала второй сезон */
+{const S=[['s2_champ','Чемпион 2 сезона','2','#ffe28a','#9b5d13'],['s2_season','2 сезон','S2','#7ee8ff','#1d5fa8'],['s2_mvp','MVP 2 сезона','MVP','#f8b8ff','#7732a7'],['s2_major','Major 2 сезона','★','#fff0a8','#b77816'],['s2_major_att','Участник Major','M','#a8ddff','#2869a8'],['s2_worldfinals','World Finals','WF','#bcecff','#426ca7'],['s2_firstblood','First Blood','I','#ffb08a','#a0432a'],['s2_nightcup','Night Cup','☾','#c9c4ff','#3b358c'],['s2_undefeated','Без поражений','∞','#ffe9a0','#b8860b'],['s2_maps','Мастер карт','◎','#b9f5d8','#1f7a5a'],['s2_tactical','Тактик','♟','#d6c5ff','#6544a4'],['s2_clutch','Клатч','1v5','#ffc3a9','#9d3b2d'],['s2_sniper','Снайпер','⌖','#c8f7a0','#3f7a1f'],['s2_captain','Капитан','C','#ffd0e4','#a32c66'],['s2_community','Герой сообщества','✚','#b7d8ff','#315eaa'],['s2_communitymvp','MVP сообщества','♥','#ffb3c1','#a8213f'],['s2_founder','Reload 2026','R','#ffdf9d','#9a4d20'],['s2_fair','Честная игра','✓','#d9fff4','#2a8f86']];
+const add={};for(const [id,name,sym,a,b] of S){add[id]=[name,'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M30 0h24l14 46H44zM90 0H66L52 46h24z" fill="url(#g)" stroke="#111827" stroke-width="3"/><path d="M60 36l15 13 20-1-2 20 17 16-17 16 2 20-20-1-15 17-15-17-20 1 2-20-17-16 17-16-2-20 20 1z" fill="#111827" stroke="url(#g)" stroke-width="5"/><circle cx="60" cy="86" r="31" fill="url(#g)" stroke="#fff" stroke-width="2"/><text x="60" y="${sym.length>2?94:98}" text-anchor="middle" font-family="Arial" font-weight="900" font-size="${sym.length>2?21:sym.length>1?29:36}" fill="#111827">${sym}</text></svg>`)]}
+const old=Object.assign({},MD);for(const k in MD)delete MD[k];Object.assign(MD,add,old)}
 const medals=id=>(((SD&&SD.pf&&SD.pf[id])||{}).md||[]).filter(k=>MD[k]);
 const ava=(a,n)=>okAv(a)?`<img class="pf-av" src="${a}" alt="">`:`<span class="pf-av">${esc(String(n||'?').slice(0,1).toUpperCase())}</span>`;
 function profile(){const p=myProf(),m=medals(pid);return `<section id="pf" class="box"><div class="pf-top">${ava(p.a,p.n)}<div class="pf-who"><b>${esc(p.n)}</b><span>${p.rk?rkName(p.rk):'Без звания'}</span><small>Сезон ${D.sn||1}${(D.arch||[]).map(x=>`<br>Сезон ${x.s}: ${x.n} матчей, ${x.w} побед, ${x.rk?rkName(x.rk):'без звания'}`).join('')}</small></div><div class="pf-lv"><b>${p.lv}</b><small>LVL</small></div><div class="pf-lv">${fqBadge(FQ.elo,34)}<small>FACEIT</small></div></div>
  <div class="pf-md">${m.length?m.map(k=>`<figure><img src="${MD[k][1]}" alt=""><figcaption>${MD[k][0]}</figcaption></figure>`).join(''):'<small>Медалей пока нет. Их выдаёт админ.</small>'}</div>
  <details><summary>Изменить</summary><label>Ник<input data-pfn maxlength="14" value="${esc(D.nick||'')}"></label><label>Аватарка<input type="file" accept="image/*" data-pfa></label><button type="button" class="btn" data-pfs>Сохранить</button></details></section>`}
-function admMedals(){if(!ADM||!SD)return '';const L=Object.entries(SD.pf||{});return `<div class="box"><h3>Выдать медали</h3>${L.length?L.map(([id,p])=>`<div class="pf-row">${ava(p.a,p.n)}<b>${esc(p.n||'Игрок')}</b><div class="mm-row">${Object.entries(MD).map(([k,v])=>`<button type="button" class="mm-chip${(p.md||[]).includes(k)?' on':''}" data-md="${k}" data-id="${esc(id)}"><img src="${v[1]}" alt="">${v[0]}</button>`).join('')}</div></div>`).join(''):'<p>Игроки появятся здесь после того, как сохранят профиль.</p>'}</div>`}
+function admMedals(){if(!ADM||!SD)return '';const L=Object.entries(SD.pf||{});return `<div class="box"><h3>Выдать медали</h3>${L.length?L.map(([id,p])=>`<div class="pf-row">${ava(p.a,p.n)}<b>${esc(p.n||'Игрок')}</b><div class="mm-row">${Object.entries(MD).map(([k,v])=>`<button type="button" class="mm-chip${(p.md||[]).includes(k)?' on':''}" data-md="${k}" data-id="${esc(id)}"><img src="${v[1]}" alt="">${v[0]}<span class="md-st">${(p.md||[]).includes(k)?'✓ Выдана':'Не выдана'}</span></button>`).join('')}</div></div>`).join(''):'<p>Игроки появятся здесь после того, как сохранят профиль.</p>'}</div>`}
 const pfDraw=()=>{const el=document.getElementById('pf');if(el)el.outerHTML=profile()};
 async function publish(){if(!SD)return;const p=myProf();await mutate(d=>{d.pf=d.pf||{};d.pf[pid]=Object.assign({},d.pf[pid],p,{ts:Date.now()})})}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-pfa]'))return;const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
@@ -5005,14 +5009,14 @@ document.addEventListener('change',e=>{if(!e.target.matches('[data-pfa]'))return
  i.onerror=()=>toast('Не удалось открыть картинку','err');i.src=u});
 document.addEventListener('click',async e=>{const s=e.target.closest('[data-pfs]'),m=e.target.closest('[data-md]');
  if(s){D.nick=document.querySelector('[data-pfn]').value.trim();save();pfDraw();kcDraw();await publish();toast('Профиль сохранён')}
- else if(m&&ADM){const id=m.dataset.id,k=m.dataset.md;await mutate(d=>{const p=d.pf[id];if(!p)return;const x=new Set(p.md||[]);x.has(k)?x.delete(k):x.add(k);p.md=[...x];p.mts=Date.now()});route()}
+ else if(m&&ADM){const id=m.dataset.id,k=m.dataset.md;await mutate(d=>{const p=d.pf[id];if(!p)return;const x=new Set(p.md||[]);x.has(k)?x.delete(k):x.add(k);p.md=[...x];p.mts=Date.now()});const y=scrollY;route();scrollTo(0,y)}
  else if(e.target.closest('[data-mm=done]')){pfDraw();if(SD&&SD.pf&&SD.pf[pid])publish()}});
 XP.premier=()=>profile()+mm()+card()+skins()+block();
-XP.profile=()=>profile()+(typeof window.s2medalsPage==='function'?window.s2medalsPage():'<div class="box"><b>Медали Season 2</b><p>Каталог загружается…</p></div>')+admMedals();
+XP.profile=()=>profile()+admMedals();
 /* ===== Сезоны ===== */
 let sArm=false;
 const seasonBox=()=>`<div class="box" style="margin-bottom:14px"><h3>Сезон ${(SD&&SD.sn)||1}</h3><p>Новый сезон обнуляет звания и матчи у всех. Итоги прошлого сезона остаются в профиле.</p><button type="button" class="btn" data-season>${sArm?'Точно начать? Нажми ещё раз':'Начать сезон '+(((SD&&SD.sn)||1)+1)}</button></div>`;
-{const _ap=adminPage;adminPage=function(){const h=_ap.apply(this,arguments);return ADM&&SD?seasonBox()+(typeof window.s2medalsPage==='function'?window.s2medalsPage():'')+admMedals()+h:h}}
+{const _ap=adminPage;adminPage=function(){const h=_ap.apply(this,arguments);return ADM&&SD?seasonBox()+admMedals()+h:h}}
 function seasonSync(){const n=(SD&&SD.sn)||1,cur=D.sn||1;if(n<=cur)return;const h=D.h||[];
  (D.arch=D.arch||[]).push({s:cur,n:h.length,w:h.filter(x=>x.res==='w').length,rk:D.m.length?D.m[D.m.length-1].r:0});D.m=[];D.h=[];delete D.live;F.st='idle';D.sn=n;save();toast('Начался сезон '+n)}
 {const _rs=route;route=function(){try{seasonSync()}catch(e){}return _rs.apply(this,arguments)}}
@@ -5616,4 +5620,8 @@ document.head.insertAdjacentHTML('beforeend',css);
   if(typeof hofPage==='function'&&!hofPage.__s2cab){const old=hofPage;hofPage=addCabinet(old);hofPage.__s2cab=true;}
 })();
 </script>
-</body></html>
+<style>.pf-row .mm-chip img{width:100%;height:80px;object-fit:contain}
+.pf-row .mm-chip[data-md]:not(.on){background:#1b1b26!important;border-color:#3a3a4c!important}
+.pf-row .mm-chip[data-md].on{border:2px solid #45e0b4!important}
+.md-st{display:block;margin-top:auto;padding:3px 8px;border-radius:99px;background:#3a3a4c;color:#c9c9d6;font-size:10px}
+.mm-chip.on .md-st{background:#45e0b4;color:#06281e}</style></body></html>
