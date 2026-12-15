@@ -349,7 +349,7 @@ function renderAdmin(){
   view.querySelector('#admGo').addEventListener('click',go);view.querySelector('#admPw').addEventListener('keydown',function(e){if(e.key==='Enter')go()});return}
  var st=tierLoad();
  var html='<h1>Админка</h1><p class="sub">Тиры: ставь галочки у выполненных пунктов — на странице «Тиры» они станут зелёными. Название можно поменять.</p><div class="adm-row"><b style="flex:1">Админ-режим включён: жеребьёвка, победители, симуляция</b><button class="btn" id="admOut" type="button">Выйти</button></div>';
- html+='<div id="inbox"></div>';
+ html+='<div id="grant"></div><div id="inbox"></div>';
  TIER_ITEMS.forEach(function(it){
   html+='<div class="adm-row'+(it.major?' major':'')+(st.done[it.id]?' done':'')+'" data-id="'+it.id+'"><input type="checkbox" aria-label="Выполнено"'+(st.done[it.id]?' checked':'')+'><input type="text" value="'+esc(tierName(st,it))+'" maxlength="40" aria-label="Название"></div>';
  });
@@ -357,7 +357,7 @@ function renderAdmin(){
  var names=(teams.length?teams:FALLBACK),pn=[];names.slice(0,60).forEach(function(t){(t.players||[]).forEach(function(p){pn.push(p)})});
  html+='<h2 style="margin-top:22px">Фото</h2><p class="sub">Загрузи эмблему команды или фото игрока — оно появится в рейтинге, профилях и сетках. Хранится в этом браузере.</p><div class="adm-row" style="flex-wrap:wrap"><select id="phKind" class="nick"><option value="t">Команда</option><option value="p">Игрок</option></select><input type="text" id="phName" class="nick" list="phList" placeholder="Название / ник" maxlength="40"><datalist id="phList">'+names.slice(0,300).map(function(t){return '<option value="'+esc(t.n)+'">'}).join('')+pn.map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist><input type="file" id="phFile" accept="image/*"><span class="count" id="phMsg" style="flex:1 1 100%"></span></div><div id="phList2"></div>';
 
- view.innerHTML=html;mqAdm();drawInbox();
+ view.innerHTML=html;mqAdm();drawGrant();drawInbox();
  view.querySelectorAll('.adm-row[data-id]').forEach(function(row){
   var id=row.dataset.id,cb=row.querySelector('input[type=checkbox]'),tx=row.querySelector('input[type=text]');
   cb.addEventListener('change',function(){var s=tierLoad();if(cb.checked)s.done[id]=true;else delete s.done[id];tierSave(s);row.classList.toggle('done',cb.checked)});
@@ -374,7 +374,7 @@ function renderAdmin(){
  view.querySelector('#tierReset').addEventListener('click',function(){var s=tierLoad();s.done={};tierSave(s);renderAdmin()});
 }
 
-var TIERS=[{k:'5',min:250,max:1000,txt:'1000–250'},{k:'4',min:200,max:249,txt:'249–200'},{k:'3',min:150,max:199,txt:'199–150'},{k:'2',min:31,max:149,txt:'149–31'},{k:'1.5',min:20,max:30,txt:'30–20'},{k:'1',min:1,max:19,txt:'19–1'}];
+var TIERS=[{k:'5',min:250,max:1000,txt:'301–250'},{k:'4',min:200,max:249,txt:'249–200'},{k:'3',min:150,max:199,txt:'199–150'},{k:'2',min:31,max:149,txt:'149–31'},{k:'1.5',min:20,max:30,txt:'30–20'},{k:'1',min:1,max:19,txt:'19–1'}];
 var T1N=['IEM Katowice','IEM Cologne','IEM Dallas','BLAST Premier World Final','BLAST Open Lisbon','PGL Astana','PGL Bucharest','ESL Pro League','Esports World Cup','BLAST Bounty'];
 var EVENTS=(function(){var a=[];[1,2].forEach(function(i){a.push({name:'CS2 Major '+i,tier:'M',min:1,max:32})});['1','2','3','4','5'].forEach(function(k){var T=TIERS.filter(function(x){return x.k===k})[0];for(var i=1;i<=10;i++)a.push({name:k==='1'?T1N[i-1]:'Тир '+k+' · Турнир '+i,tier:k,min:T.min,max:T.max})});return a})();
 function ls(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -398,7 +398,7 @@ function bindTeam(again){var mk=view.querySelector('#mkTeam'),dl=view.querySelec
   try{var P=photos();if(old){if(old.name!==name&&!pend.logo&&P['t:'+old.name.toLowerCase()])setPhoto('t:'+name.toLowerCase(),P['t:'+old.name.toLowerCase()]);if(old.name.toLowerCase()!==name.toLowerCase())setPhoto('t:'+old.name.toLowerCase(),null);
    old.pl.forEach(function(o,i){if(nk.indexOf(o)<0||nk[i]!==o){var ph=P['p:'+slug(o)];if(ph&&nk[i]&&!pend.p[i]&&!P['p:'+slug(nk[i])])setPhoto('p:'+slug(nk[i]),ph);if(nk.indexOf(o)<0)setPhoto('p:'+slug(o),null)}})}
    if(pend.logo)setPhoto('t:'+name.toLowerCase(),pend.logo);nk.forEach(function(n,i){if(pend.p[i])setPhoto('p:'+slug(n),pend.p[i])})}catch(x){}
-  var nt=old?Object.assign({},old,{name:name,pl:nk,roles:rs.map(function(k){return R[k]})}):{name:name,place:1000,pl:nk,roles:rs.map(function(k){return R[k]})};
+  var nt=old?Object.assign({},old,{name:name,pl:nk,roles:rs.map(function(k){return R[k]})}):{name:name,place:301,ct:Date.now(),pl:nk,roles:rs.map(function(k){return R[k]})};
   editing=false;sv('myTeam_v1',nt);again()});
  var ce=view.querySelector('#cancelEd');if(ce)ce.addEventListener('click',function(){editing=false;again()});
  var ed=view.querySelector('#editTeam');if(ed)ed.addEventListener('click',function(){editing=true;again()});
@@ -416,8 +416,8 @@ function renderEvents(){var regs=ls('regs_v1',{});
  view.querySelectorAll('[data-ev]').forEach(function(li){li.addEventListener('click',function(){location.hash='event-'+li.dataset.ev})})}
 function isAdm(){return ls('adm_v1',false)}
 var VRSW={'5':150,'4':180,'3':210,'2':240,'1.5':255,'1':270,M:300};
-function ptsOf(t){var n=teams.length,e=t.earn||0;if(!n)return e;return(t.place<=n?(teams[t.place-1].p||0):Math.max(0,(teams[n-1].p||0)-(t.place-n)))+e}
-function effPlace(t){var n=teams.length;if(!n)return t.place;var pts=ptsOf(t),c=teams.filter(function(x){return(x.p||0)>pts}).length;return c<n?c+1:Math.min(1000,n+Math.round((teams[n-1].p||0)-pts))}
+function ptsOf(t){var n=teams.length,e=t.earn||0;if(!n)return e;return(t.place<=n?(teams[t.place-1].p||0):Math.max(0,(teams[n-1].p||0)-1))+e}
+function effPlace(t){var n=teams.length;if(!n)return Math.min(t.place,301);var pts=ptsOf(t);return teams.filter(function(x){return(x.p||0)>pts}).length+1}
 function tdGet(i){return ls('tour_v1',{})[i]||{ph:'reg'}}
 function tdSet(i,td){var a=ls('tour_v1',{});if(td)a[i]=td;else delete a[i];sv('tour_v1',a)}
 var _pool=null,_poolK='';
@@ -561,8 +561,8 @@ function okImg(u){return typeof u==='string'&&/^data:image\/(jpeg|png|webp);base
 function mqLib(cb){if(window.mqtt)return cb(true);var s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';s.onload=function(){cb(!!window.mqtt)};s.onerror=function(){var s2=document.createElement('script');s2.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s2.onload=function(){cb(!!window.mqtt)};s2.onerror=function(){cb(false)};document.head.appendChild(s2)};document.head.appendChild(s)}
 function mqUp(){if(MQ||mqBusy)return;mqBusy=true;mqLib(function(ok){mqBusy=false;if(!ok){setTimeout(mqUp,8000);return}
  var c=window.mqtt.connect(BRK[(mqTry++)%BRK.length],{clientId:'sl_'+Math.random().toString(16).slice(2),connectTimeout:8000,reconnectPeriod:0,clean:true});MQ=c;
- c.on('connect',function(){MQok=true;if(isAdm())c.subscribe(NS+'/req/#',{qos:1});sent().forEach(function(x){if(x.st==='p')c.subscribe(NS+'/dec/'+x.id,{qos:1})});MQq.splice(0).forEach(function(m){c.publish(m[0],m[1],{retain:true,qos:1},m[2])});tmUI();if(onInbox)onInbox()});
- c.on('message',function(t,p){var b=p.toString(),R=NS+'/req/',D=NS+'/dec/';if(t.indexOf(R)===0){var id=t.slice(R.length);if(!b)delete INB[id];else{try{INB[id]=JSON.parse(b)}catch(e){}}updBadge();if(onInbox)onInbox()}else if(t.indexOf(D)===0){try{gotDec(t.slice(D.length),JSON.parse(b))}catch(e){}}});
+ c.on('connect',function(){MQok=true;if(isAdm())c.subscribe(NS+'/req/#',{qos:1});sent().forEach(function(x){if(x.st==='p')c.subscribe(NS+'/dec/'+x.id,{qos:1})});gSub='';subGrant();MQq.splice(0).forEach(function(m){c.publish(m[0],m[1],{retain:true,qos:1},m[2])});tmUI();if(onInbox)onInbox()});
+ c.on('message',function(t,p){var b=p.toString(),R=NS+'/req/',D=NS+'/dec/';if(t.indexOf(R)===0){var id=t.slice(R.length);if(!b)delete INB[id];else{try{INB[id]=JSON.parse(b)}catch(e){}}updBadge();if(onInbox)onInbox()}else if(t.indexOf(D)===0){try{gotDec(t.slice(D.length),JSON.parse(b))}catch(e){}}else if(t.indexOf(NS+'/grant/')===0)grantGot(b)});
  c.on('close',function(){if(MQ===c){MQ=null;MQok=false;setTimeout(mqUp,4000)}});c.on('error',function(){})})}
 function mqPub(t,b,cb){if(MQ&&MQok)MQ.publish(t,b,{retain:true,qos:1},cb);else{MQq.push([t,b,cb]);mqUp()}}
 function mqAdm(){if(!isAdm())return;if(MQ&&MQok)MQ.subscribe(NS+'/req/#',{qos:1});else mqUp()}
@@ -619,7 +619,15 @@ function drawInbox(){var el=document.getElementById('inbox');if(!el)return;onInb
  el.querySelectorAll('[data-ino]').forEach(function(b){b.addEventListener('click',function(){decide(b.dataset.ino,false)})})}
 function decide(id,ok){var r=INB[id];if(!r)return;var ap=ok?applyRes(r.ev,r.key,r.an,r.bn,r.wn):false;mqPub(NS+'/dec/'+id,JSON.stringify({ok:ok,ts:Date.now()}));mqPub(NS+'/req/'+id,'');delete INB[id];updBadge();drawInbox();var m=document.getElementById('inbMsg');if(m)m.textContent=ok?(ap?'Принято: результат внесён в сетку на этом устройстве.':'Принято. В сетке на этом устройстве такого матча нет — результат применится у игрока.'):'Заявка отклонена.'}
 
-function render(){onInbox=null;var h=(location.hash||'#home').slice(1);document.querySelectorAll('.items a').forEach(function(a){if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(h==='rankings')renderRanking();else if(h==='tiers')renderTiers();else if(h==='admin')renderAdmin();else if(h==='tmatch')renderTM('t');else if(h==='major')renderTM('m');else if(h==='myteam')renderMyTeam();else if(h==='events')renderEvents();else if(h.indexOf('event-')===0)renderEvent(parseInt(h.slice(6),10));else if(h==='teams')renderPlain('teams');else if(h==='home')view.innerHTML='';else if(h.indexOf('team-')===0){var idx=parseInt(h.slice(5),10);var t=teams.find(function(x){return Number(x.rank)===idx+1});if(t)renderTeam(t);else renderRanking()}else if(h.indexOf('player-')===0){var bits=h.slice(7).split('-');var teamIdx=parseInt(bits.pop(),10);var playerName=decodeURIComponent(bits.join('-'));renderPlayer(playerName,teamIdx)}else renderPlain(h)}
+var gSub='';
+function subGrant(){var t=myTeam();if(!t||!MQ||!MQok)return;var s=slug(t.name);if(!s||gSub===s)return;gSub=s;MQ.subscribe(NS+'/grant/'+s+'/#',{qos:1})}
+function grantGot(b){var d;try{d=JSON.parse(b)}catch(e){return}var me=myTeam();if(!me||!d||!d.id||slug(me.name)!==slug(d.n||''))return;var A=ls('grants_v1',[]);if(A.indexOf(d.id)>=0||(+d.ts||0)<(me.ct||0))return;var pts=Math.max(-2000,Math.min(2000,Math.round(+d.pts)||0));if(!pts)return;me.earn=(me.earn||0)+pts;sv('myTeam_v1',me);A.push(d.id);sv('grants_v1',A.slice(-100));var h=(location.hash||'').slice(1);if(h==='rankings'||h==='myteam'||h==='events')render()}
+function drawGrant(){var el=document.getElementById('grant');if(!el)return;var mt=myTeam(),inp='background:#1b222b;border:1px solid var(--line);border-radius:5px;color:var(--text);padding:10px;font:inherit';
+ el.innerHTML='<h2 style="margin-top:22px">Выдать VRS команде</h2><p class="sub">Очки добавятся команде на её устройстве (нужно, чтобы игрок был онлайн хотя бы раз). Минус — чтобы забрать.</p><div class="adm-row" style="flex-wrap:wrap"><input type="text" id="gtName" maxlength="14" placeholder="Название команды" value="'+esc(mt?mt.name:'')+'" style="flex:1;min-width:150px;'+inp+'"><input type="number" id="gtPts" placeholder="VRS, напр. 100" style="width:130px;'+inp+'"><button class="btn primary" type="button" id="gtGo">Выдать</button></div><div class="count" id="gtMsg"></div>';
+ el.querySelector('#gtGo').addEventListener('click',function(){var n=el.querySelector('#gtName').value.trim(),pts=Math.round(+el.querySelector('#gtPts').value),m=el.querySelector('#gtMsg');if(!slug(n)||!pts||Math.abs(pts)>2000){m.textContent='Укажи команду и число VRS (от -2000 до 2000)';return}
+  var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),d={id:id,n:n,pts:pts,ts:Date.now()};mqPub(NS+'/grant/'+slug(n)+'/'+id,JSON.stringify(d));grantGot(JSON.stringify(d));el.querySelector('#gtPts').value='';m.textContent='Выдано '+(pts>0?'+':'')+pts+' VRS команде «'+n+'»'})}
+
+function render(){onInbox=null;subGrant();var h=(location.hash||'#home').slice(1);document.querySelectorAll('.items a').forEach(function(a){if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(h==='rankings')renderRanking();else if(h==='tiers')renderTiers();else if(h==='admin')renderAdmin();else if(h==='tmatch')renderTM('t');else if(h==='major')renderTM('m');else if(h==='myteam')renderMyTeam();else if(h==='events')renderEvents();else if(h.indexOf('event-')===0)renderEvent(parseInt(h.slice(6),10));else if(h==='teams')renderPlain('teams');else if(h==='home')view.innerHTML='';else if(h.indexOf('team-')===0){var idx=parseInt(h.slice(5),10);var t=teams.find(function(x){return Number(x.rank)===idx+1});if(t)renderTeam(t);else renderRanking()}else if(h.indexOf('player-')===0){var bits=h.slice(7).split('-');var teamIdx=parseInt(bits.pop(),10);var playerName=decodeURIComponent(bits.join('-'));renderPlayer(playerName,teamIdx)}else renderPlain(h)}
 function setOpen(o){drop.classList.toggle('open',o);more.setAttribute('aria-expanded',String(o))}more.addEventListener('click',function(e){e.stopPropagation();setOpen(!drop.classList.contains('open'))});document.addEventListener('click',function(e){if(!drop.contains(e.target)&&e.target!==more)setOpen(false)});window.addEventListener('hashchange',function(){setOpen(false);render()});
 updBadge();if(isAdm())mqUp();
 render();loadVRS();
