@@ -246,48 +246,42 @@ function renderTeam(t){
  profileTab(t,'Info');
 }
 
-var HLTV_PLAYER_STATS={}; // Only populate with player values verified from HLTV; never invent stats.
+// Демо-значения для интерфейса: генерируются стабильно по нику и НЕ являются данными HLTV.
+function demoPlayerStats(name){
+ var seed=0; for(var i=0;i<name.length;i++) seed=(seed*31+name.charCodeAt(i))>>>0;
+ function pick(min,max,step){seed=(seed*1664525+1013904223)>>>0;var n=min+(seed%(Math.floor((max-min)/step)+1))*step;return n;}
+ var rating=(pick(88,128,1)/100).toFixed(2);
+ var adr=pick(66,96,1), kast=pick(66,83,1), kpr=(pick(58,86,1)/100).toFixed(2), dpr=(pick(54,79,1)/100).toFixed(2), maps=pick(42,186,1);
+ var attrs={Firepower:pick(48,94,1),Entrying:pick(42,91,1),Trading:pick(45,92,1),Opening:pick(40,93,1),Closing:pick(43,95,1),Sniping:pick(28,88,1),Utility:pick(38,90,1)};
+ return {rating:rating,adr:adr,kast:kast,kpr:kpr,dpr:dpr,maps:maps,roundSwing:(pick(-8,18,1)/100).toFixed(2),multikill:(pick(8,28,1)/100).toFixed(2),attrs:attrs};
+}
 
 function renderPlayer(name,teamIndex){
  var t=teams.find(function(x){return Number(x.rank)===Number(teamIndex)+1})||null;
  var teamName=t?t.n:'Team information unavailable';
  var portrait=playerPhoto(name);
- var stats=HLTV_PLAYER_STATS[String(name).toLowerCase()]||null;
- var hltvSearch='https://www.hltv.org/search?query='+encodeURIComponent(name);
- var profileUrl=stats?stats.url:hltvSearch;
- view.innerHTML='<div class="backline"><button class="btn" id="backToTeam">‹ Назад к '+(t?'команде':'рейтингу')+'</button><span class="count">CS2 · Player profile</span></div>'+
- '<section class="player-hero"><div class="player-portrait"><span class="player-fallback">'+esc(initials(name))+'</span><img loading="lazy" alt="'+esc(name)+'" src="'+esc(portrait)+'" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.remove()"></div>'+
- '<div class="player-info"><div class="team-country">CS2 · '+esc(teamName)+'</div><div class="player-nick">'+esc(name)+'</div><div class="player-realname">Профиль игрока</div><div class="profile-meta">Team: '+esc(teamName)+'</div><a class="btn primary" href="'+esc(profileUrl)+'" target="_blank" rel="noopener noreferrer">Открыть профиль HLTV ↗</a></div></section>'+
- '<div class="player-profile-tabs" id="playerTabs">'+['Info','Teams','Matches','Achievements','Trophies','News','FACEIT'].map(function(x,i){return '<button type="button" class="'+(i===0?'active':'')+'" data-tab="'+x+'">'+x+'</button>'}).join('')+'</div>'+
+ var stats=demoPlayerStats(name);
+ view.innerHTML='<div class="backline"><button class="btn" id="backToTeam">‹ Назад к '+(t?'команде':'рейтингу')+'</button><span class="count">CS2 · Player profile</span></div>'+ 
+ '<section class="player-hero"><div class="player-portrait"><span class="player-fallback">'+esc(initials(name))+'</span><img loading="lazy" alt="'+esc(name)+'" src="'+esc(portrait)+'" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.remove()"></div>'+ 
+ '<div class="player-info"><div class="team-country">CS2 · '+esc(teamName)+'</div><div class="player-nick">'+esc(name)+'</div><div class="player-realname">Профиль игрока</div><div class="profile-meta">Team: '+esc(teamName)+'</div><span class="badge" style="display:inline-block;margin-top:8px">DEMO STATS</span></div></section>'+ 
+ '<div class="player-profile-tabs" id="playerTabs">'+['Info','Teams','Matches','Achievements','Trophies','News','FACEIT'].map(function(x,i){return '<button type="button" class="'+(i===0?'active':'')+'" data-tab="'+x+'">'+x+'</button>'}).join('')+'</div>'+ 
  '<div class="player-profile-content" id="playerContent"></div>';
  view.querySelector('#backToTeam').addEventListener('click',function(){location.hash=t?'team-'+teamIndex:'rankings'});
  function show(tab){
   var box=view.querySelector('#playerContent');
   if(tab==='Info'){
-   var body='';
-   if(stats){
-    body='<div class="hltv-stats-head"><h2 class="profile-section-title">'+esc(name)+' statistics</h2><span class="hltv-period">'+esc(stats.period)+'</span></div>'+
-     '<div class="hltv-stat-grid"><div class="hltv-stat primary"><strong>'+esc(stats.rating)+'</strong><span>Rating 3.0</span></div>'+(stats.percentile?'<div class="hltv-stat"><strong>'+esc(stats.percentile)+'</strong><span>HLTV percentile</span></div>':'')+'</div>'+
-     (stats.roles?'<h3 class="profile-section-title">HLTV player attributes</h3><div class="hltv-role-grid">'+Object.keys(stats.roles).map(function(k){var v=stats.roles[k];return '<div class="hltv-role"><div class="hltv-role-top"><span>'+esc(k)+'</span><strong>'+v+'/100</strong></div><div class="hltv-bar"><i style="width:'+v+'%"></i></div></div>'}).join('')+'</div>':'')+
-     '<p class="hltv-source">Данные взяты из публичных страниц HLTV. Период и выборка указаны рядом; для игроков без персонального сниппета показан только подтверждённый рейтинг.</p>';
-   }else{
-    body='<div class="hltv-stats-head"><h2 class="profile-section-title">'+esc(name)+' statistics</h2><span class="hltv-period">Источник: HLTV · CS2</span></div>'+
-     '<div class="hltv-stat-grid">'+
-      ['Rating 3.0','ADR','KAST','KPR','DPR','Maps'].map(function(label){return '<div class="hltv-stat"><strong>—</strong><span>'+label+'</span></div>'}).join('')+
-     '</div>'+
-     '<h3 class="profile-section-title">HLTV attributes</h3>'+
-     '<div class="hltv-role-grid">'+
-      ['Firepower','Entrying','Trading','Opening','Closing','Sniping','Utility'].map(function(label){return '<div class="hltv-role"><div class="hltv-role-top"><span>'+label+'</span><strong>—/100</strong></div><div class="hltv-bar"><i style="width:0%"></i></div></div>'}).join('')+
-     '</div>'+
-     '<div class="profile-missing"><strong>Профиль создан для каждого игрока из ростера.</strong><p>Числа здесь не подменяются случайными значениями: HLTV не предоставляет открытую таблицу/API, которую сайт может безопасно читать напрямую для всех игроков. Открой страницу поиска HLTV по точному нику, чтобы увидеть актуальные показатели.</p>'+
-     '<a class="btn primary" href="'+esc(hltvSearch)+'" target="_blank" rel="noopener noreferrer">Найти '+esc(name)+' на HLTV ↗</a> '+
-     '<a class="btn" href="https://www.hltv.org/stats/players?csVersion=CS2" target="_blank" rel="noopener noreferrer">HLTV Stats ↗</a></div>';
-   }
-   box.innerHTML=body+'<div class="profile-stats"><div class="stat"><b>Current team</b><strong>'+esc(teamName)+'</strong></div><div class="stat"><b>Источник</b><strong>HLTV.org</strong></div></div>';
+   var body='<div class="hltv-stats-head"><h2 class="profile-section-title">'+esc(name)+' statistics</h2><span class="hltv-period">Демо-выборка · условные значения</span></div>'+ 
+    '<div class="profile-banner"><strong>DEMO STATS</strong> Это примерные игровые показатели для заполнения интерфейса. Они не являются реальной статистикой HLTV.</div>'+ 
+    '<div class="hltv-stat-grid">'+[
+      ['Rating 3.0',stats.rating],['ADR',stats.adr],['KAST',stats.kast+'%'],['KPR',stats.kpr],['DPR',stats.dpr],['Maps',stats.maps],['Round Swing',(stats.roundSwing>0?'+':'')+stats.roundSwing],['Multi-kill rating',stats.multikill]
+    ].map(function(x,i){return '<div class="hltv-stat '+(i===0?'primary':'')+'"><strong>'+esc(String(x[1]))+'</strong><span>'+esc(x[0])+'</span></div>'}).join('')+'</div>'+ 
+    '<h3 class="profile-section-title">Player attributes</h3><div class="hltv-role-grid">'+Object.keys(stats.attrs).map(function(k){var v=stats.attrs[k];return '<div class="hltv-role"><div class="hltv-role-top"><span>'+esc(k)+'</span><strong>'+v+'/100</strong></div><div class="hltv-bar"><i style="width:'+v+'%"></i></div></div>'}).join('')+'</div>';
+   box.innerHTML=body+'<div class="profile-stats"><div class="stat"><b>Current team</b><strong>'+esc(teamName)+'</strong></div><div class="stat"><b>Статус</b><strong>Демо-данные</strong></div></div>';
    return;
   }
   var labels={Teams:'История команд игрока',Matches:'Матчи игрока',Achievements:'Достижения',Trophies:'Трофеи',News:'Новости игрока',FACEIT:'FACEIT'};
-  box.innerHTML='<h2 class="profile-section-title">'+esc(labels[tab]||tab)+'</h2><div class="profile-missing">Открой страницу игрока на HLTV, чтобы посмотреть этот раздел.</div><p><a class="btn primary" href="'+esc(profileUrl)+'" target="_blank" rel="noopener noreferrer">Открыть '+esc(tab)+' на HLTV ↗</a></p>';
+  var msg={Teams:'История команд пока не подключена.',Matches:'Список матчей пока не подключён.',Achievements:'Достижения игрока пока не заполнены.',Trophies:'Трофеи игрока пока не заполнены.',News:'Новости игрока пока не подключены.',FACEIT:'Данные FACEIT пока не подключены.'};
+  box.innerHTML='<h2 class="profile-section-title">'+esc(labels[tab]||tab)+'</h2><div class="profile-missing">'+esc(msg[tab]||'Данные пока не подключены.')+'</div>';
  }
  view.querySelectorAll('#playerTabs button').forEach(function(b){b.addEventListener('click',function(){view.querySelectorAll('#playerTabs button').forEach(function(x){x.classList.toggle('active',x===b)});show(b.dataset.tab)})});
  show('Info');
