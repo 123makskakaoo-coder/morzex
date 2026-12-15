@@ -23,6 +23,7 @@ main{padding:20px 16px 50px;max-width:1050px;margin:0 auto}.card{background:var(
 .player-metric{background:#2b3948;padding:13px;border-radius:5px;min-width:0}.player-metric strong{display:block;font-size:22px}.player-metric span{font-size:11px;color:var(--muted);text-transform:uppercase}
 .player-profile-tabs{display:flex;overflow:auto;background:#263442;margin:0 -18px;padding:0 8px}.player-profile-tabs button{flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);padding:14px 10px;font:inherit;font-weight:700;cursor:pointer}.player-profile-tabs button.active{color:var(--text);border-color:var(--accent)}
 .player-profile-content{padding-top:18px}.player-profile-content .profile-stats{grid-template-columns:1fr 1fr}
+.hltv-stats-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}.hltv-period{font-size:12px;color:var(--muted)}.hltv-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.hltv-stat{background:#2b3948;border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}.hltv-stat strong{display:block;font-size:23px;line-height:1.2}.hltv-stat span{font-size:11px;color:var(--muted)}.hltv-stat.primary{border-color:var(--accent);background:#24384b}.hltv-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.hltv-role{background:#243342;padding:10px;border-radius:5px}.hltv-role-top{display:flex;justify-content:space-between;gap:8px;font-size:13px}.hltv-bar{height:6px;background:#17232e;border-radius:5px;margin-top:7px;overflow:hidden}.hltv-bar i{display:block;height:100%;background:var(--accent)}.hltv-source{font-size:12px;color:var(--muted);margin-top:12px}@media(max-width:560px){.hltv-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .player-card,.roster-person{cursor:pointer}.player-card:focus-visible,.roster-person:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:560px){.player-hero{grid-template-columns:112px 1fr;gap:12px;margin:-14px -14px 0;padding:14px 10px}.player-portrait{min-height:165px}.player-portrait img{max-height:180px}.player-portrait .player-fallback{width:72px;height:120px;font-size:25px}.player-nick{font-size:27px}.player-realname{font-size:13px;margin-bottom:10px}.player-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.player-metric{padding:10px}.player-metric strong{font-size:18px}.player-profile-tabs{margin:0 -14px}.player-profile-tabs button{padding:12px 9px;font-size:13px}}
 
@@ -238,33 +239,55 @@ function renderTeam(t){
  var players=(t.players||[]).filter(Boolean).slice(0,5),c=countryFor(t);
  var displayPlayers=players.map(function(p){return '<button type="button" class="player-card" data-player="'+esc(p)+'"><div class="player-photo"><span class="player-fallback">'+esc(initials(p))+'</span><img loading="lazy" alt="'+esc(p)+'" src="'+esc(playerPhoto(p))+'" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.remove()"></div><div class="player-label">'+esc(p)+'</div></button>'}).join('');
  if(!displayPlayers){displayPlayers='<div class="profile-missing" style="grid-column:1/-1">Состав пока не указан в источнике рейтинга.</div>'}
- view.innerHTML='<div class="backline"><button class="btn" id="backToRanking">‹ Назад к рейтингу</button><span class="count">Valve VRS · #'+t.rank+'</span></div><div class="profile-top"><div class="profile-head"><div class="big-logo"><img alt="Логотип '+esc(t.n)+'" src="'+esc(avatarURL(t.n))+'" onerror="this.remove()">'+esc(initials(t.n))+'</div><div><div class="team-country"><span class="flag">'+esc(c[0])+'</span>CS2 · '+esc(c[1])+'</div><div class="profile-title">'+esc(t.n)+'</div><div class="profile-meta">World ranking #'+t.rank+' · '+Number(t.p||0).toLocaleString('en-US')+' VRS points</div></div><div class="social-placeholder"><span>V</span></div></div><div class="player-strip">'+displayPlayers+'</div></div><div class="profile-subnav"><span>Info</span><span>Roster</span><span>Matches</span><span>Events</span><span>Achievements</span><span>News</span></div><div class="profile-tabs" id="profileTabs">'+['Info','Roster','Matches','Events','Achievements','News','Stats'].map(function(x,i){return '<button type="button" class="'+(i===0?'active':'')+'" data-tab="'+x+'">'+x+'</button>'}).join('')+'</div><div class="profile-content" id="profileContent"></div><p class="source-note">Рейтинг и очки — Valve VRS. Данные о составе показываются только при наличии подтверждённого ростера; отсутствующие игроки и фотографии не выдумываются.</p>';
+ view.innerHTML='<div class="backline"><button class="btn" id="backToRanking">‹ Назад к рейтингу</button><span class="count">Valve VRS · #'+t.rank+'</span></div><div class="profile-top"><div class="profile-head"><div class="big-logo"><img alt="Логотип '+esc(t.n)+'" src="'+esc(avatarURL(t.n))+'" onerror="this.remove()">'+esc(initials(t.n))+'</div><div><div class="team-country"><span class="flag">'+esc(c[0])+'</span>CS2 · '+esc(c[1])+'</div><div class="profile-title">'+esc(t.n)+'</div><div class="profile-meta">World ranking #'+t.rank+' · '+Number(t.p||0).toLocaleString('en-US')+' VRS points</div></div><div class="social-placeholder"><span>V</span></div></div><div class="player-strip">'+displayPlayers+'</div></div><div class="profile-tabs" id="profileTabs">'+['Info','Roster','Matches','Events','Achievements','News','Stats'].map(function(x,i){return '<button type="button" class="'+(i===0?'active':'')+'" data-tab="'+x+'">'+x+'</button>'}).join('')+'</div><div class="profile-content" id="profileContent"></div><p class="source-note">Рейтинг и очки — Valve VRS. Данные о составе показываются только при наличии подтверждённого ростера; отсутствующие игроки и фотографии не выдумываются.</p>';
  view.querySelector('#backToRanking').addEventListener('click',function(){location.hash='rankings'});
  view.querySelectorAll('.player-strip [data-player]').forEach(function(b){b.addEventListener('click',function(){location.hash='player-'+encodeURIComponent(b.dataset.player)+'-'+(t.rank-1)})});
  view.querySelectorAll('#profileTabs button').forEach(function(b){b.addEventListener('click',function(){view.querySelectorAll('#profileTabs button').forEach(function(x){x.classList.toggle('active',x===b)});profileTab(t,b.dataset.tab)})});
  profileTab(t,'Info');
 }
 
+var HLTV_PLAYER_STATS={}; // Only populate with player values verified from HLTV; never invent stats.
+
 function renderPlayer(name,teamIndex){
  var t=teams.find(function(x){return Number(x.rank)===Number(teamIndex)+1})||null;
  var teamName=t?t.n:'Team information unavailable';
  var portrait=playerPhoto(name);
+ var stats=HLTV_PLAYER_STATS[String(name).toLowerCase()]||null;
+ var hltvSearch='https://www.hltv.org/search?query='+encodeURIComponent(name);
+ var profileUrl=stats?stats.url:hltvSearch;
  view.innerHTML='<div class="backline"><button class="btn" id="backToTeam">‹ Назад к '+(t?'команде':'рейтингу')+'</button><span class="count">CS2 · Player profile</span></div>'+
  '<section class="player-hero"><div class="player-portrait"><span class="player-fallback">'+esc(initials(name))+'</span><img loading="lazy" alt="'+esc(name)+'" src="'+esc(portrait)+'" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.remove()"></div>'+
- '<div class="player-info"><div class="team-country">CS2 · '+esc(teamName)+'</div><div class="player-nick">'+esc(name)+'</div><div class="player-realname">Имя игрока не подтверждено источником</div><div class="profile-meta">Team: '+esc(teamName)+'</div><div class="profile-meta">Возраст: нет подтверждённых данных</div><div class="profile-meta">Призовые: нет подтверждённых данных</div></div></section>'+
+ '<div class="player-info"><div class="team-country">CS2 · '+esc(teamName)+'</div><div class="player-nick">'+esc(name)+'</div><div class="player-realname">Профиль игрока</div><div class="profile-meta">Team: '+esc(teamName)+'</div><a class="btn primary" href="'+esc(profileUrl)+'" target="_blank" rel="noopener noreferrer">Открыть профиль HLTV ↗</a></div></section>'+
  '<div class="player-profile-tabs" id="playerTabs">'+['Info','Teams','Matches','Achievements','Trophies','News','FACEIT'].map(function(x,i){return '<button type="button" class="'+(i===0?'active':'')+'" data-tab="'+x+'">'+x+'</button>'}).join('')+'</div>'+
  '<div class="player-profile-content" id="playerContent"></div>';
  view.querySelector('#backToTeam').addEventListener('click',function(){location.hash=t?'team-'+teamIndex:'rankings'});
  function show(tab){
   var box=view.querySelector('#playerContent');
   if(tab==='Info'){
-   box.innerHTML='<h2 class="profile-section-title">'+esc(name)+' statistics</h2><div class="player-metrics">'+
-    [['Rating 3.0','—'],['ADR','—'],['KAST','—'],['KPR','—'],['DPR','—'],['Maps played','—']].map(function(x){return '<div class="player-metric"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>'}).join('')+
-    '</div><div class="profile-stats"><div class="stat"><b>Current team</b><strong>'+esc(teamName)+'</strong></div><div class="stat"><b>Real name</b><strong>Нет данных</strong></div><div class="stat"><b>Age</b><strong>Нет данных</strong></div><div class="stat"><b>Prize money</b><strong>Нет данных</strong></div></div>'+
-    '<div class="profile-banner">Макет профиля игрока в стиле HLTV. Реальные показатели, биография и достижения появятся после подключения проверенного источника. Значения не выдумываются.</div>';return;
+   var body='';
+   if(stats){
+    body='<div class="hltv-stats-head"><h2 class="profile-section-title">'+esc(name)+' statistics</h2><span class="hltv-period">'+esc(stats.period)+'</span></div>'+
+     '<div class="hltv-stat-grid"><div class="hltv-stat primary"><strong>'+esc(stats.rating)+'</strong><span>Rating 3.0</span></div>'+(stats.percentile?'<div class="hltv-stat"><strong>'+esc(stats.percentile)+'</strong><span>HLTV percentile</span></div>':'')+'</div>'+
+     (stats.roles?'<h3 class="profile-section-title">HLTV player attributes</h3><div class="hltv-role-grid">'+Object.keys(stats.roles).map(function(k){var v=stats.roles[k];return '<div class="hltv-role"><div class="hltv-role-top"><span>'+esc(k)+'</span><strong>'+v+'/100</strong></div><div class="hltv-bar"><i style="width:'+v+'%"></i></div></div>'}).join('')+'</div>':'')+
+     '<p class="hltv-source">Данные взяты из публичных страниц HLTV. Период и выборка указаны рядом; для игроков без персонального сниппета показан только подтверждённый рейтинг.</p>';
+   }else{
+    body='<div class="hltv-stats-head"><h2 class="profile-section-title">'+esc(name)+' statistics</h2><span class="hltv-period">Источник: HLTV · CS2</span></div>'+
+     '<div class="hltv-stat-grid">'+
+      ['Rating 3.0','ADR','KAST','KPR','DPR','Maps'].map(function(label){return '<div class="hltv-stat"><strong>—</strong><span>'+label+'</span></div>'}).join('')+
+     '</div>'+
+     '<h3 class="profile-section-title">HLTV attributes</h3>'+
+     '<div class="hltv-role-grid">'+
+      ['Firepower','Entrying','Trading','Opening','Closing','Sniping','Utility'].map(function(label){return '<div class="hltv-role"><div class="hltv-role-top"><span>'+label+'</span><strong>—/100</strong></div><div class="hltv-bar"><i style="width:0%"></i></div></div>'}).join('')+
+     '</div>'+
+     '<div class="profile-missing"><strong>Профиль создан для каждого игрока из ростера.</strong><p>Числа здесь не подменяются случайными значениями: HLTV не предоставляет открытую таблицу/API, которую сайт может безопасно читать напрямую для всех игроков. Открой страницу поиска HLTV по точному нику, чтобы увидеть актуальные показатели.</p>'+
+     '<a class="btn primary" href="'+esc(hltvSearch)+'" target="_blank" rel="noopener noreferrer">Найти '+esc(name)+' на HLTV ↗</a> '+
+     '<a class="btn" href="https://www.hltv.org/stats/players?csVersion=CS2" target="_blank" rel="noopener noreferrer">HLTV Stats ↗</a></div>';
+   }
+   box.innerHTML=body+'<div class="profile-stats"><div class="stat"><b>Current team</b><strong>'+esc(teamName)+'</strong></div><div class="stat"><b>Источник</b><strong>HLTV.org</strong></div></div>';
+   return;
   }
   var labels={Teams:'История команд игрока',Matches:'Матчи игрока',Achievements:'Достижения',Trophies:'Трофеи',News:'Новости игрока',FACEIT:'FACEIT'};
-  box.innerHTML='<h2 class="profile-section-title">'+esc(labels[tab]||tab)+'</h2><div class="profile-missing">Пока нет подтверждённых данных для этого раздела.</div>';
+  box.innerHTML='<h2 class="profile-section-title">'+esc(labels[tab]||tab)+'</h2><div class="profile-missing">Открой страницу игрока на HLTV, чтобы посмотреть этот раздел.</div><p><a class="btn primary" href="'+esc(profileUrl)+'" target="_blank" rel="noopener noreferrer">Открыть '+esc(tab)+' на HLTV ↗</a></p>';
  }
  view.querySelectorAll('#playerTabs button').forEach(function(b){b.addEventListener('click',function(){view.querySelectorAll('#playerTabs button').forEach(function(x){x.classList.toggle('active',x===b)});show(b.dataset.tab)})});
  show('Info');
