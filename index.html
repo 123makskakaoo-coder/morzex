@@ -433,7 +433,10 @@ const OSM={};
     const dots=[],names=[],offs=[];
     L.forEach((p,i)=>{
       if((!p[2]&&i!==0)||i===L.length-1)return;
-      const name=i===0?SQ:i===iSt?ST:i===iMak?MAK:`Точка ${String(dots.length+1).padStart(2,"0")} (№${n})`;
+      // названия из EasyWay (маршрут №1), расставлены по порядку, «?» = не подтверждено на карте
+      const EW={1:"Фабрика «Полиграфист»",2:"ул. Украинская",3:"ул. Тарапаковская",4:"ул. Прорезная",5:"Школа №12",6:"ДК «Карачуны»",7:"Школа №23",16:"Дачи",17:"ул. Пожарского",18:"Осычки",19:"Первомайка",20:"ст. Кривой Рог-Западный",21:"ул. Мерецкова",22:"ул. Верхняя Антоновка",23:"ул. Алексеенко"};
+      const k=P.slice(0,rev?P.length-1-i:i).filter(q=>q[2]).length;
+      const name=i===0?SQ:i===iSt?ST:i===iMak?MAK:EW[k]?EW[k]+" (?)":`Остановка ${String(k).padStart(2,"0")} (без названия)`;
       const d={id:`r${n}-${i}`,l:name,lat:p[0],lng:p[1]};GEO_BY_ID[d.id]=d;
       dots.push(d);names.push(name);offs.push(min(i));
     });
