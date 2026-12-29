@@ -411,8 +411,30 @@ const ROUTE_PATHS={
 };
 
 const OSM={};
+
+// Маршрут 1А: кольцо; расписание transport.kr.ua/bus/1a
+(function(){
+  const rt=KR_ROUTES.find(x=>x.id==="bus-1А");if(!rt)return;
+  const wd="05:35 06:08 06:43 07:18 07:53 08:28 09:08 09:43 11:03 11:38 12:13 12:48 13:23 14:03 14:38 15:13 15:48 16:23 17:03 17:48 18:58 19:33 20:08 20:43 21:18".split(" ");
+  const we="06:43 07:18 07:53 08:28 09:08 09:43 11:03 11:38 12:13 12:48 13:23 14:03 14:38 15:13 15:48 16:23 16:50 17:55 19:50 21:00".split(" ");
+  const note="прибытие на Макулан через 30 мин";
+  Object.defineProperty(rt,"dirs",{get:()=>[trDayMode==="we"
+    ?{label:"Кольцо от пл. Защитников (выходные)",times:we,note}
+    :{label:"Кольцо от пл. Защитников (будни)",times:wd,note}]});
+  rt.meta="Будни/вых · кольцевой (transport.kr.ua)";
+  rt.r="пл. Защитников Украины — Всебратское-2 (Макулан) — Карачуны (кольцевой)";
+  rt.stops=["пл. Защитников Украины","Центральный рынок","ул. Старовокзальная","ул. Мартина Шимановского","ул. Мерецкова","Нижняя Антоновка","Первомайка","Осычки","ул. Пожарского","Дачи","ул. Пехотинская","м/н Макулан (Всебратское-2)","Школа №23","ДК «Карачуны»","Школа №12","ул. Прорезная","ул. Тарапаковская","ул. Украинская","Фабрика «Полиграфист»","пл. Защитников Украины (конечная)"];
+  // время от старта, мин: до Макулана 30 (официально), обратно — оценка
+  rt.offs=[0,3,6,9,12,15,18,20,23,25,28,30,38,42,46,50,53,56,60,64];
+  const dot=(id,l,lat,lng)=>(GEO_BY_ID[id]={id,l,lat,lng});
+  const g=GEO_BY_ID;
+  rt.dots=[g.zash,g.meret,dot("1a-mak","м/н Макулан (Всебратское-2)",g.vseb.lat,g.vseb.lng),dot("1a-dk","ДК «Карачуны»",47.9035,33.3065),g.ukr];
+  // опорные точки линии (замкнутое кольцо)
+  rt.path=[g.zash,g.meret,g.krw,g.vseb,g.karach,rt.dots[3],g.ukr,g.zash];
+})();
 function getGeoPoints(rt){
   if(OSM[rt.id])return OSM[rt.id].stops;
+  if(rt.dots)return rt.dots;
   if(ROUTE_PATHS[rt.id])return ROUTE_PATHS[rt.id].map(id=>GEO_BY_ID[id]).filter(Boolean);
   const text=(rt.r+" "+(rt.stops||[]).join(" ")).toLowerCase();
   const hits=KR_GEO.filter(n=>n.m&&n.m.some(k=>text.includes(k)));
@@ -580,7 +602,7 @@ function renderSatMap(rt){
   }
   const scr=pts.map(p=>({p,x:lng2x(p.lng,satZ)-left,y:lat2y(p.lat,satZ)-top}));
   const geom=ROAD_CACHE[rt.id];
-  const linePts=geom?geom.map(([lng,lat])=>({x:lng2x(lng,satZ)-left,y:lat2y(lat,satZ)-top})):scr;
+  const linePts=geom?geom.map(([lng,lat])=>({x:lng2x(lng,satZ)-left,y:lat2y(lat,satZ)-top})):rt.path?rt.path.map(p=>({x:lng2x(p.lng,satZ)-left,y:lat2y(p.lat,satZ)-top})):scr;
   const dStr=OSM[rt.id]?OSM[rt.id].ways.map(w=>w.map((g,i)=>(i?"L ":"M ")+(lng2x(g.lon,satZ)-left).toFixed(1)+" "+(lat2y(g.lat,satZ)-top).toFixed(1)).join(" ")).join(" "):linePts.map((s,i)=>(i===0?"M ":"L ")+s.x.toFixed(1)+" "+s.y.toFixed(1)).join(" ");
   const svg=`<svg class="tr-sat-svg" viewBox="0 0 ${W} ${H}">
     <path d="${dStr}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -595,7 +617,7 @@ function renderSatMap(rt){
   }).join("");
   const selObj=satSel?GEO_BY_ID[satSel]:null;
   const sheetTitle=selObj?selObj.l:rt.r;
-  const selArr=selObj?getStopArrivalData(rt,selObj.l,pts.findIndex(x=>x.id===selObj.id),pts.length):null;
+  const selArr=selObj?getStopArrivalData(rt,selObj.l,rt.offs?rt.stops.indexOf(selObj.l):pts.findIndex(x=>x.id===selObj.id),rt.offs?rt.stops.length:pts.length):null;
   const selInfo=(selArr&&selArr.times)?getNextInfo(selArr.times):null;
   const sheetSub=selObj?(selInfo?`${selArr.mode==="official"?"Офиц. график":"≈ Расчёт"} · след. в ${selInfo.next.t} (${fmtDiff(selInfo.next.diff)})`:`Остановка на маршруте ${rt.n} · нажми для GPS`):(satStatus||`${pts.length} станций · нажми на любую точку`);
   $("tr-sat-layer").innerHTML=tilesHtml+svg+dotsHtml;
@@ -604,7 +626,7 @@ function renderSatMap(rt){
     e.stopPropagation();
     const gid=b.dataset.gid;
     if(satSel===gid){satSel=null;trStopSel=null;}
-    else{satSel=gid;const so=GEO_BY_ID[gid];if(so)trStopSel={name:so.l,idx:idx,total:scr.length};}
+    else{satSel=gid;const so=GEO_BY_ID[gid];if(so)trStopSel={name:so.l,idx:rt.stops&&rt.offs?rt.stops.indexOf(so.l):idx,total:rt.offs?rt.stops.length:scr.length};}
     renderSatMap(rt);renderStopPanel(rt);
     $("tr-body").querySelectorAll(".tr-stop-btn").forEach(x=>x.classList.toggle("is-sel",!!trStopSel&&normStop(x.dataset.sname)===normStop(trStopSel.name)));
   });
@@ -621,16 +643,16 @@ function bindSatEvents(rt){
   if(rt.cat==="elektrichka"||rt.cat==="subway"||rt.cat==="tram"){
     fetchRailGeometry(rt);
   } else if((rt.cat==="bus"||rt.cat==="trolley"||rt.cat==="marsh")&&!ROAD_CACHE[rt.id]){
-    try{const c=localStorage.getItem("osrm-v5-"+rt.id);if(c){ROAD_CACHE[rt.id]=JSON.parse(c);renderSatMap(rt)}}catch(e){}
+    try{const c=localStorage.getItem("osrm-v6-"+rt.id);if(c){ROAD_CACHE[rt.id]=JSON.parse(c);renderSatMap(rt)}}catch(e){}
     if(!ROAD_CACHE[rt.id]){
-      const pts=getGeoPoints(rt);
+      const pts=rt.path||getGeoPoints(rt);
       if(pts.length>=2){
         const coords=pts.map(p=>`${p.lng},${p.lat}`).join(";");
         fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`)
           .then(r=>r.ok?r.json():null)
           .then(j=>{if(j&&j.routes&&j.routes[0]&&j.routes[0].geometry){
             ROAD_CACHE[rt.id]=j.routes[0].geometry.coordinates;
-            try{localStorage.setItem("osrm-v5-"+rt.id,JSON.stringify(ROAD_CACHE[rt.id]))}catch(e){}
+            try{localStorage.setItem("osrm-v6-"+rt.id,JSON.stringify(ROAD_CACHE[rt.id]))}catch(e){}
             if(trOpen===rt.id&&!wrap._dragging)renderSatMap(rt);
           }}).catch(()=>{});
       }
@@ -806,6 +828,7 @@ function addMinHHMM(hhmmStr, addMin){
   return String(nh).padStart(2,"0")+":"+String(nm).padStart(2,"0");
 }
 function estimateOffsetMin(rt, stopName, stopIdx, totalStops){
+  if(rt.offs){const k=rt.stops.findIndex(x=>x===stopName);return rt.offs[k>=0?k:stopIdx]||0}
   const speed={elektrichka:44,subway:30,tram:19,trolley:21,bus:24,marsh:26}[rt.cat]||22;
   const pts=getGeoPoints(rt);
   if(pts.length>=2){
@@ -1094,7 +1117,7 @@ function rpFindRoutes(){
     if(ad<=2500) nearA.push({rt,stop:pts[ai].l,dist:ad,pts,idx:ai});
     if(bd<=2500) nearB.push({rt,stop:pts[bi].l,dist:bd,pts,idx:bi});
     if(ai>=0&&bi>=0&&ai!==bi&&ad<=2400&&bd<=2400){
-      const speed={elektrichka:44,subway:30,tram:19,trolley:21,bus:24,marsh:26}[rt.cat]||22;
+  const speed={elektrichka:44,subway:30,tram:19,trolley:21,bus:24,marsh:26}[rt.cat]||22;
       let segKm=0;
       const lo=Math.min(ai,bi),hi=Math.max(ai,bi);
       for(let i=lo+1;i<=hi;i++) segKm+=haversine(pts[i-1].lat,pts[i-1].lng,pts[i].lat,pts[i].lng)/1000;
@@ -1555,7 +1578,7 @@ function mountZatsTransport(){
 
 function loadOsm(rt){
   const type={subway:"tram|light_rail",tram:"tram",trolley:"trolleybus",bus:"bus",marsh:"bus|share_taxi|minibus"}[rt.cat];
-  if(!type||rt.id in OSM)return;
+  if(!type||rt.path||rt.id in OSM)return;
   OSM[rt.id]=null;
   const n=rt.n.replace(/[МM]$/,"");
   const ref=rt.cat==="subway"?n+"[МMмm]":rt.n;
